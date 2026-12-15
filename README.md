@@ -1,4 +1,4 @@
-# omarchy-tray-no-drawer
+# taomarchy-tray-no-drawer
 
 Omarchy's tray keeps its icons in a drawer: an arrow on the bar, and the icons
 slide out when the pointer is over it, pushing the other widgets aside. This
@@ -41,8 +41,8 @@ shell: `omarchy restart shell`.
 ## Install
 
 ```
-git clone https://github.com/praxis-dev/omarchy-tray-no-drawer ~/.local/share/omarchy-tray-no-drawer
-cd ~/.local/share/omarchy-tray-no-drawer
+git clone https://github.com/praxis-dev/taomarchy-tray-no-drawer ~/.local/share/taomarchy-tray-no-drawer
+cd ~/.local/share/taomarchy-tray-no-drawer
 ./install.sh
 ```
 
