@@ -1,0 +1,34 @@
+#!/bin/bash
+# Rebuilds the copy of Omarchy's tray that shows all its icons at all times,
+# from the packaged widget, so the copy follows every Omarchy update. Run by
+# the post-update hook; safe to run by hand at any time.
+set -euo pipefail
+
+SRC="${OMARCHY_PATH:-/usr/share/omarchy}/shell/plugins/bar/widgets"
+DEST="$HOME/.config/omarchy/plugins"
+ID="${USER:-$(id -un)}.tray"
+here="$(dirname "$(readlink -f "$0")")"
+
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+
+fail() {
+  local msg="Omarchy changed the tray widget. The old copy is still in use; the rebuild script needs an update."
+  echo "tray-no-drawer: $1" >&2
+  omarchy-notification-send "Tray without drawer: rebuild failed" "$msg" 2>/dev/null || notify-send "Tray without drawer: rebuild failed" "$msg" || true
+  exit 1
+}
+
+out=$(python3 "$here/patch.py" "$SRC/Tray.qml" "$here/overflow.qml" "$here/popup.qml" "$stage/Tray.qml" 2>&1) || fail "$out"
+cp "$SRC/TrayModel.js" "$stage/TrayModel.js" || fail "TrayModel.js is gone"
+
+jq --arg id "$ID" '
+  .id = $id | .name = "My " + .name | .barWidget.displayName = .name |
+  .omarchy = ((.omarchy // {}) + {clonedFrom: "omarchy.tray"}) | del(.omarchy.clonePaths)
+' "$SRC/Tray.manifest.json" >"$stage/manifest.json"
+
+mkdir -p "$DEST/$ID"
+if [[ -n $(rsync -rc --delete --itemize-changes "$stage/" "$DEST/$ID/") ]]; then
+  echo "rebuilt $ID"
+  omarchy-shell -q shell rescanPlugins || true
+fi
